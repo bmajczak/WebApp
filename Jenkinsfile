@@ -49,6 +49,18 @@ pipeline {
             }
         }
 
+        stage('Configure EKS access') {
+            steps {
+                script {
+                    env.KUBECONFIG = "${pwd(tmp: true)}/eks-${env.BUILD_NUMBER}.yaml"
+                }
+                sh '''
+                    umask 077
+                    aws eks update-kubeconfig --region "$AWS_REGION" --name "$EKS_CLUSTER" --kubeconfig "$KUBECONFIG"
+                '''
+            }
+        }
+
         stage('Deploy to EKS') {
             steps {
                 sh '''
@@ -68,6 +80,16 @@ pipeline {
                       -n ${K8S_NAMESPACE} \
                       --timeout=120s
                 '''
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                if (env.KUBECONFIG == "${pwd(tmp: true)}/eks-${env.BUILD_NUMBER}.yaml") {
+                    sh 'rm -f -- "$KUBECONFIG"'
+                }
             }
         }
     }
