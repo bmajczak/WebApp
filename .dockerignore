@@ -1,0 +1,11 @@
+**
+!WebApp/
+!WebApp/**
+**/.vs/
+**/bin/
+**/obj/
+**/.env*
+**/*.pfx
+**/*.pem
+**/*.key
+**/appsettings.Development.json
