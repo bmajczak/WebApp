@@ -10,6 +10,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection to a PostgreSQL connection string.");
+}
+
 builder.Services.AddDbContext<AppDbContext>(x => x.UseNpgsql(connectionString));
 
 builder.Services.AddIdentity<User, IdentityRole>()
