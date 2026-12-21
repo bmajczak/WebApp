@@ -1,80 +1,78 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WebApp.Data;
 using WebApp.Models;
 
-namespace WebApp.Controllers
+namespace WebApp.Controllers;
+
+public class PostController(AppDbContext db) : Controller
 {
-    public class PostController : Controller
+    private string OwnerId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+    private Task<Post?> OwnedPost(int id) =>
+        db.Posts.SingleOrDefaultAsync(p => p.Id == id && p.UserId == OwnerId);
+
+    private IActionResult Profile() =>
+        RedirectToAction("UserProfile", "User", new { id = OwnerId });
+
+    [HttpGet, AllowAnonymous]
+    public async Task<IActionResult> Details(int id)
     {
-        private readonly AppDbContext _dbContext;
-        public PostController(AppDbContext dbContext)
-        {
-            _dbContext = dbContext;
-        }
-        public ActionResult Index()
-        {
-            return View();
-        }
-        public ActionResult Add()
-        {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var post = new Post { UserId = userId };
+        var post = await db.Posts.FindAsync(id);
+        return post == null ? NotFound() : View(post);
+    }
 
-            return View(post);
-        }
-        [HttpPost]
-        public ActionResult Add(Post post)
-        {
-            post.CreatedDate = DateTime.UtcNow;
-            _dbContext.Posts.Add(post);
-            _dbContext.SaveChanges();
-            return RedirectToAction("UserProfile", "User", new { id = post.UserId });
-        }
-        public async Task<IActionResult> Details(int id)
-        {
-            var post = await _dbContext.Posts.FindAsync(id);
-            if (post == null)
-            {
-                return NotFound();
-            }
+    [HttpGet]
+    public IActionResult Add() => View(new Post());
 
-            return View(post);
-        }
-        public ActionResult Update(int id)
-        {
-            var post = _dbContext.Posts.FirstOrDefault(p => id == p.Id);
-            return View(post);
-        }
-        [HttpPost]
-        public ActionResult Update(Post post)
-        {
-            post.CreatedDate = DateTime.UtcNow;
-            _dbContext.Posts.Update(post);
-            _dbContext.SaveChanges();
-            return RedirectToAction("UserProfile", "User", new { id = post.UserId });
-        }
-        public async Task<IActionResult> Delete(int id)
-        {
-            var post = await _dbContext.Posts.FirstOrDefaultAsync(p => id == p.Id);
-            return View(post);
-        }
+    [HttpPost]
+    public async Task<IActionResult> Add(PostInput input)
+    {
+        var post = new Post { UserId = OwnerId };
+        input.ApplyTo(post);
+        if (!ModelState.IsValid) return View(post);
 
-        [HttpPost]
-        public async Task<IActionResult> Delete(Post post, string userId)
-        {
-            if (post == null || string.IsNullOrEmpty(userId))
-            {
-                return NotFound();
-            }
+        db.Posts.Add(post);
+        await db.SaveChangesAsync();
+        return Profile();
+    }
 
-            _dbContext.Posts.Remove(post);
-            await _dbContext.SaveChangesAsync();
+    [HttpGet]
+    public async Task<IActionResult> Update(int id)
+    {
+        var post = await OwnedPost(id);
+        return post == null ? NotFound() : View(post);
+    }
 
-            return RedirectToAction("UserProfile", "User", new { id = userId });
-        }
+    [HttpPost]
+    public async Task<IActionResult> Update(int id, PostInput input)
+    {
+        var post = await OwnedPost(id);
+        if (post == null) return NotFound();
+        if (!ModelState.IsValid) return View(post);
 
+        input.ApplyTo(post);
+        await db.SaveChangesAsync();
+        return Profile();
+    }
 
+    [HttpGet]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var post = await OwnedPost(id);
+        return post == null ? NotFound() : View(post);
+    }
+
+    [HttpPost, ActionName("Delete")]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        var post = await OwnedPost(id);
+        if (post == null) return NotFound();
+
+        db.Posts.Remove(post);
+        await db.SaveChangesAsync();
+        return Profile();
     }
 }

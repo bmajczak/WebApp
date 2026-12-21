@@ -1,7 +1,6 @@
 ﻿@model WebApp.Models.LoginViewModel
 
 <form asp-action="Login" method="post">
-    @Html.AntiForgeryToken()
 
     <label asp-for="Email" class="control-label">Email</label>
     <input asp-for="Email" class="form-control" />

@@ -1,7 +1,6 @@
 ﻿@model WebApp.Models.RegisterViewModel
 
 <form asp-action="Register" method="post">
-    @Html.AntiForgeryToken()
 
     <label asp-for="Name" class="control-label">Name</label>
     <input asp-for="Name" class="form-control" />

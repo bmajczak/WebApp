@@ -2,11 +2,12 @@
 
 @{
     ViewData["Title"] = Model.Name + "'s Profile";
+    var isOwner = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == Model.Id;
 }
 
 <h1>@Model.Name's Profile</h1>
 
-@if (User.Identity!.IsAuthenticated && User.Identity.Name == Model.UserName)
+@if (isOwner)
 {
     <div class="mb-4">
         <form asp-controller="User" method="get" class="d-inline">
@@ -34,7 +35,7 @@
     <div class="card mb-4">
         <div class="card-body">
             <h2>@Model.Name @Model.LastName</h2>
-            <p><strong>Email:</strong> @Model.Email</p>
+            @if (isOwner) { <p><strong>Email:</strong> @Model.Email</p> }
             <p><strong>Location:</strong> @Model.Location</p>
             <p><strong>Interests:</strong> @Model.Interests</p>
             <p><strong>Bio:</strong> @Model.Bio</p>
@@ -42,7 +43,7 @@
     </div>
 </div>
 
-@if (User.Identity!.IsAuthenticated && User.Identity.Name == Model.UserName)
+@if (isOwner)
 {
     <form method="get" class="mb-4">
         <button type="submit" asp-action="Add" asp-controller="Post" class="btn btn-success">Add Post</button>
@@ -64,7 +65,7 @@
                 <h4>@p.Title <span class="text-muted">@p.CreatedDate.ToShortDateString()</span></h4>
                 <p>@p.Excerpt <a asp-action="Details" asp-controller="Post" asp-route-id="@p.Id">Read More</a></p>
 
-                @if (User.Identity!.IsAuthenticated && User.Identity.Name == Model.UserName)
+                @if (isOwner)
                 {
                     <div class="d-flex">
                         <form method="get" class="me-2">

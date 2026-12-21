@@ -1,6 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using WebApp.Data;
 using WebApp.Models;
 
@@ -17,6 +17,7 @@ public class HomeController : Controller
         _context = context;
     }
 
+    [AllowAnonymous]
     public IActionResult Index()
     {
         var latestPosts = _context.Posts
@@ -27,33 +28,16 @@ public class HomeController : Controller
         return View(latestPosts);
     }
 
+    [AllowAnonymous]
     public IActionResult Privacy()
     {
         return View();
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    [AllowAnonymous]
     public IActionResult Error()
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
-
-    public IActionResult TestConnection()
-    {
-        try
-        {
-            _context.Database.OpenConnection();
-            return Content("Połączenie z bazą danych działa!");
-        }
-        catch (Exception ex)
-        {
-            return Content($"Błąd połączenia: {ex.Message}");
-        }
-        finally
-        {
-            _context.Database.CloseConnection();
-        }
-    }
-
 }
-

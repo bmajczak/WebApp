@@ -14,7 +14,7 @@
         <p>@Model.Excerpt</p>
 
         <p><strong>Content:</strong></p>
-        <div>@Html.Raw(Model.Content)</div>
+        <div>@Model.Content</div>
     </div>
 </div>
 <a asp-action="UserProfile" asp-controller="User" asp-route-id="@Model.UserId">Back to Posts</a>
