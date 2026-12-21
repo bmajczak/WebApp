@@ -1,6 +1,7 @@
 **
-!WebApp/
-!WebApp/**
+!src/
+!src/WebApp/
+!src/WebApp/**
 **/.vs/
 **/bin/
 **/obj/

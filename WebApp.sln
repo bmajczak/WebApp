@@ -3,7 +3,9 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.5.002.0
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "WebApp", "WebApp.csproj", "{53BDE696-44AF-4A22-8F81-96B11D871FCE}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "WebApp", "src\WebApp\WebApp.csproj", "{53BDE696-44AF-4A22-8F81-96B11D871FCE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WebApp.Tests", "tests\WebApp.Tests\WebApp.Tests.csproj", "{40864D1F-D4E2-4B3F-8B46-69B12ABD9A8C}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -15,6 +17,10 @@ Global
 		{53BDE696-44AF-4A22-8F81-96B11D871FCE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{53BDE696-44AF-4A22-8F81-96B11D871FCE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{53BDE696-44AF-4A22-8F81-96B11D871FCE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{40864D1F-D4E2-4B3F-8B46-69B12ABD9A8C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{40864D1F-D4E2-4B3F-8B46-69B12ABD9A8C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{40864D1F-D4E2-4B3F-8B46-69B12ABD9A8C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{40864D1F-D4E2-4B3F-8B46-69B12ABD9A8C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
