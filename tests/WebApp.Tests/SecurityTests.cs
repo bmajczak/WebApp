@@ -12,10 +12,11 @@ namespace WebApp.Tests;
 
 public class SecurityTests
 {
-    private sealed class Site(InMemoryDatabaseRoot root) : WebApplicationFactory<Program>
+    private sealed class Site(InMemoryDatabaseRoot root, bool demo = false) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.UseSetting("PublicDemo", demo.ToString());
             builder.UseSetting("ConnectionStrings:DefaultConnection", "Host=unused");
             builder.ConfigureServices(services =>
             {
@@ -50,6 +51,24 @@ public class SecurityTests
                 ["__RequestVerificationToken"] = await Token(client, "/Account/Register")
             }));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task HttpDemoAllowsOnlyPublicReads()
+    {
+        using var site = new Site(new InMemoryDatabaseRoot(), demo: true);
+        using var client = site.Client();
+        client.BaseAddress = new Uri("http://localhost");
+        var home = await client.GetStringAsync("/");
+        Assert.DoesNotContain("/Account/", home);
+        Assert.DoesNotContain("/User/", home);
+        foreach (var path in new[] { "/Home/Privacy", "/health/live", "/health/ready" })
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode);
+        foreach (var path in new[] { "/Account/Login", "/Account/Register", "/Post/Add", "/User/Index" })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync(path, null)).StatusCode);
+        }
     }
 
     [Fact]

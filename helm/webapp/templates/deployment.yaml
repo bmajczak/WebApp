@@ -14,7 +14,25 @@ spec:
     metadata:
       labels:
         app: {{ .Release.Name }}
+        webapp-mode: {{ ternary "demo" "private" .Values.publicDemo }}
     spec:
       containers:
         - name: app
+          ports:
+            - name: http
+              containerPort: 5000
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            timeoutSeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            timeoutSeconds: 3
+            periodSeconds: 15
           {{- include "webapp.imageAndDatabase" . | nindent 10 }}
+            - name: PublicDemo
+              value: {{ .Values.publicDemo | quote }}

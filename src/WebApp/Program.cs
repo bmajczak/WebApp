@@ -42,20 +42,54 @@ builder.Services.ConfigureApplicationCookie(options => options.LoginPath = "/Acc
 
 builder.Services.AddScoped<IUserService, UserService>();
 var app = builder.Build();
+var publicDemo = app.Configuration.GetValue<bool>("PublicDemo");
 
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    app.UseHsts();
+    if (!publicDemo) app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+if (!publicDemo) app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
 
+if (publicDemo)
+{
+    // Do not accept credentials or process changes on the HTTP demo.
+    app.Use(async (context, next) =>
+    {
+        var request = context.Request;
+        var action = context.GetEndpoint()?.Metadata
+            .GetMetadata<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>();
+        var isPublicPage = (action?.ControllerName, action?.ActionName) is
+            ("Home", "Index" or "Privacy" or "Error") or ("Post", "Details");
+        var isProbe = request.Path == "/health/live" || request.Path == "/health/ready";
+        if ((!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method)) ||
+            !(isPublicPage || isProbe))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        request.Headers.Remove("Cookie");
+        await next();
+    });
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapGet("/health/live", () => Results.Ok()).AllowAnonymous();
+app.MapGet("/health/ready", async (AppDbContext db, CancellationToken cancellationToken) =>
+{
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    timeout.CancelAfter(TimeSpan.FromSeconds(2));
+    return await db.Database.CanConnectAsync(timeout.Token)
+        ? Results.Ok()
+        : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+}).AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",

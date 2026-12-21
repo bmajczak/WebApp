@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    parameters {
+        booleanParam(name: 'PUBLIC_DEMO', defaultValue: false, description: 'Expose read-only HTTP via a billable public ALB. Disable to remove it.')
+    }
+
     options {
         disableConcurrentBuilds()
     }
@@ -96,6 +100,7 @@ pipeline {
 
                     helm upgrade --install "$HELM_RELEASE" "$HELM_CHART" \
                       --namespace "$K8S_NAMESPACE" \
+                      --set publicDemo="${PUBLIC_DEMO:-false}" \
                       --set-string image.repository="$ECR_REGISTRY/$ECR_REPOSITORY" \
                       --set-string image.tag="$BUILD_NUMBER" \
                       --wait --rollback-on-failure --timeout 5m

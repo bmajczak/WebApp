@@ -26,7 +26,7 @@ helm template app helm/webapp -n devsecops --is-upgrade --set-string image.tag=4
 ```
 
 Jenkins waits up to 5 minutes for readiness and requests rollback
-on a failed upgrade. No application-level health endpoint is configured.
+on a failed upgrade. Liveness checks the process at `/health/live`. Readiness checks database connectivity at `/health/ready`.
 
 ## Database migrations
 
@@ -48,3 +48,31 @@ or until the next deployment removes the previous Job).
 kubectl -n devsecops describe job app-migrate
 kubectl -n devsecops logs job/app-migrate
 ```
+
+## Temporary HTTP demo
+
+The default Service is private. First provision the devsec infra and kubernetes
+roots, including the webapp-public IngressClass. Verify that only public test
+posts are in the database. Use the updated application image and matching chart.
+
+In Jenkins, select **Build with Parameters** and enable **PUBLIC_DEMO**.
+The Helm CLI equivalent is adding `--set publicDemo=true` to the normal upgrade.
+This switches the release to read-only demo mode, including internal requests.
+The demo Service selects only demo pods. The Ingress requests an internet-facing
+ALB (billable) on HTTP port 80. No login, profiles, registration or writes
+are available. HTTP provides no confidentiality or integrity.
+
+From a shell with the correct EKS context, wait for the public hostname:
+
+```sh
+kubectl -n devsecops wait --for=jsonpath='{.status.loadBalancer.ingress[0].hostname}' ingress/app-demo --timeout=5m
+host=$(kubectl -n devsecops get ingress app-demo -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+echo "http://$host/"
+curl -fsS "http://$host/health/live"
+curl -sS -o /dev/null -w '%{http_code}\\n' "http://$host/Account/Login" # expect 404
+```
+
+Allow time for DNS propagation and target registration. Run a successful
+build with PUBLIC_DEMO unchecked to remove the Ingress and restore private
+mode. Verify ALB deletion in AWS. A failed upgrade can roll back to the
+previous public release.

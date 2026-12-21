@@ -1,4 +1,5 @@
-﻿@model IEnumerable<WebApp.Models.Post>
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@model IEnumerable<WebApp.Models.Post>
 
 @{
     ViewData["Title"] = "Welcome to the Blogger Community";
@@ -9,26 +10,29 @@
     <p class="lead mb-4">Join a vibrant community of writers, thinkers, and storytellers. Discover inspiring content and
         connect with passionate bloggers from around the world.</p>
 
-    <div class="d-flex justify-content-center gap-3">
-        <form asp-controller="User" asp-action="Index" method="get" class="mb-0">
-            <button type="submit" class="btn btn-primary btn-lg">Explore Bloggers</button>
-        </form>
+    @if (!Configuration.GetValue<bool>("PublicDemo"))
+    {
+        <div class="d-flex justify-content-center gap-3">
+            <form asp-controller="User" asp-action="Index" method="get" class="mb-0">
+                <button type="submit" class="btn btn-primary btn-lg">Explore Bloggers</button>
+            </form>
 
-        @if (User.Identity != null && User.Identity.IsAuthenticated)
-        {
-            <!-- Redirect to "Add Post" page if the user is logged in -->
-            <form asp-controller="Post" asp-action="Add" method="get" class="mb-0">
-                <button type="submit" class="btn btn-success btn-lg">Start Blogging</button>
-            </form>
-        }
-        else
-        {
-            <!-- Redirect to Login page if the user is not logged in -->
-            <form asp-controller="Account" asp-action="Login" method="get" class="mb-0">
-                <button type="submit" class="btn btn-success btn-lg">Start Blogging</button>
-            </form>
-        }
-    </div>
+            @if (User.Identity != null && User.Identity.IsAuthenticated)
+            {
+                <!-- Redirect to "Add Post" page if the user is logged in -->
+                <form asp-controller="Post" asp-action="Add" method="get" class="mb-0">
+                    <button type="submit" class="btn btn-success btn-lg">Start Blogging</button>
+                </form>
+            }
+            else
+            {
+                <!-- Redirect to Login page if the user is not logged in -->
+                <form asp-controller="Account" asp-action="Login" method="get" class="mb-0">
+                    <button type="submit" class="btn btn-success btn-lg">Start Blogging</button>
+                </form>
+            }
+        </div>
+    }
 </div>
 
 <div class="container mt-5">

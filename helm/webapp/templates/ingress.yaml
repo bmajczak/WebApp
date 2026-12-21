@@ -1,0 +1,24 @@
+{{- if .Values.publicDemo }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-demo
+  annotations:
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /health/ready
+spec:
+  ingressClassName: webapp-public
+  rules:
+    - http:
+        paths:
+          {{- range $path := list "/" "/Home/Index" "/Home/Privacy" "/Post/Details" "/css" "/lib" "/js" "/WebApp.styles.css" "/health/live" }}
+          - path: {{ $path | quote }}
+            pathType: {{ if has $path (list "/Post/Details" "/css" "/lib" "/js") }}Prefix{{ else }}Exact{{ end }}
+            backend:
+              service:
+                name: {{ $.Release.Name }}-demo
+                port:
+                  number: 80
+          {{- end }}
+{{- end }}
