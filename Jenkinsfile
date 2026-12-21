@@ -32,6 +32,17 @@ pipeline {
             }
         }
 
+        stage('Unit tests') {
+            steps {
+                sh '''
+                    git archive HEAD src tests WebApp.sln | docker run --rm -i \
+                      --user app --workdir /tmp \
+                      mcr.microsoft.com/dotnet/sdk:8.0 \
+                      sh -ec 'tar -xf - && dotnet test WebApp.sln --configuration Release'
+                '''
+            }
+        }
+
         stage('Build image') {
             steps {
                 sh '''
