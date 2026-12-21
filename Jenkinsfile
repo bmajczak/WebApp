@@ -1,3 +1,17 @@
+def securityReport(String scanner) {
+    catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE', catchInterruptions: false,
+               message: "Incomplete security scan: ${scanner}") {
+        def report = "security-${scanner}.json"
+        def status = sh(script: "bash ci/security-scan.sh ${scanner} > ${report}", returnStatus: true)
+        if (status == 0 || status == 42) {
+            archiveArtifacts artifacts: report
+        }
+        if (status != 0) {
+            error("${scanner} scan incomplete (exit ${status})")
+        }
+    }
+}
+
 pipeline {
     agent any
 
@@ -28,6 +42,22 @@ pipeline {
             }
         }
 
+        stage('Secrets - Gitleaks') {
+            steps {
+                script {
+                    securityReport('gitleaks')
+                }
+            }
+        }
+
+        stage('SAST - Semgrep') {
+            steps {
+                script {
+                    securityReport('semgrep')
+                }
+            }
+        }
+
         stage('Validate Helm chart') {
             steps {
                 sh '''
@@ -53,6 +83,14 @@ pipeline {
                     docker build \
                       -t ${ECR_REGISTRY}/${ECR_REPOSITORY}:${BUILD_NUMBER} .
                 '''
+            }
+        }
+
+        stage('Image vulnerabilities - Trivy') {
+            steps {
+                script {
+                    securityReport('trivy')
+                }
             }
         }
 
