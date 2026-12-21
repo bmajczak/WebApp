@@ -16,6 +16,7 @@ pipeline {
     agent any
 
     parameters {
+        booleanParam(name: 'SCAN_ONLY', defaultValue: true, description: 'Run checks, tests, local image build and scans. Skip ECR, EKS and Helm deployment. PUBLIC_DEMO is ignored.')
         booleanParam(name: 'PUBLIC_DEMO', defaultValue: false, description: 'Expose read-only HTTP via a billable public ALB. Disable to remove it.')
     }
 
@@ -95,6 +96,7 @@ pipeline {
         }
 
         stage('Login to ECR') {
+            when { expression { params.SCAN_ONLY == false } }
             steps {
                 sh '''
                     aws ecr get-login-password \
@@ -108,6 +110,7 @@ pipeline {
         }
 
         stage('Push image') {
+            when { expression { params.SCAN_ONLY == false } }
             steps {
                 sh '''
                     docker push \
@@ -117,6 +120,7 @@ pipeline {
         }
 
         stage('Configure EKS access') {
+            when { expression { params.SCAN_ONLY == false } }
             steps {
                 script {
                     env.KUBECONFIG = "${pwd(tmp: true)}/eks-${env.BUILD_NUMBER}.yaml"
@@ -129,6 +133,7 @@ pipeline {
         }
 
         stage('Deploy with Helm') {
+            when { expression { params.SCAN_ONLY == false } }
             steps {
                 sh '''
                     kubectl get secret db-secret -n "$K8S_NAMESPACE" -o 'go-template={{if .data.connectionString}}present{{end}}' | grep -qx present || {
